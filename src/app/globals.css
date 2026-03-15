@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #020617;
+  --accent: #3b82f6;
+  --text: #e5e7eb;
+  --secondary: #1e293b;
+  --card-bg: rgba(30, 41, 59, 0.5);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --light-bg: #f8fafc;
+  --light-text: #1e293b;
+}
+
+body {
+  color: var(--text);
+  background: var(--background);
+  font-family: 'Poppins', sans-serif;
+  overflow-x: hidden;
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+* {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+
+  .capsule-nav {
+    @apply flex items-center gap-6 px-10 py-3 rounded-full border border-white/10 bg-black/20 backdrop-blur-lg;
+  }
+
+  .branding-text {
+    @apply font-black tracking-[0.2em] uppercase;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .tech-card {
+    @apply w-16 h-16 md:w-20 md:h-20 flex flex-col items-center justify-center rounded-2xl glass transition-all hover:scale-110 hover:border-blue-400/50 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)];
+  }
+
+  .btn-gradient {
+    @apply px-10 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold transition-all hover:brightness-110 hover:shadow-[0_0_30px_rgba(59,130,246,0.5)] active:scale-95;
+  }
+
+  .btn-glass {
+    @apply px-10 py-4 glass text-white rounded-xl font-bold transition-all hover:bg-white/10 active:scale-95;
+  }
+
+  .section-title {
+    @apply text-4xl font-bold mb-8 text-center;
+  }
+
+  .highlight {
+    @apply text-[var(--accent)];
+  }
+
+  .cosmic-btn {
+    @apply px-8 py-3 bg-gradient-to-r from-purple-600 via-blue-500 to-teal-400 text-white rounded-lg font-bold transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(59,130,246,0.5)] flex items-center justify-center gap-2;
+  }
+
+  .shooting-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 10px 1px white;
+    opacity: 0;
+    pointer-events: none;
+    animation: shoot 5s linear infinite;
+  }
+
+  @keyframes shoot {
+    0% {
+      transform: translate(0, 0) rotate(-45deg) scale(0);
+      opacity: 0;
+    }
+
+    1% {
+      opacity: 1;
+    }
+
+    10% {
+      transform: translate(300px, 300px) rotate(-45deg) scale(1.5);
+      opacity: 0;
+    }
+
+    100% {
+      transform: translate(300px, 300px) rotate(-45deg) scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  .light-section {
+    @apply bg-slate-100 text-slate-900 border-t border-slate-200;
+  }
+
+  .light-section .section-title {
+    @apply text-slate-900;
+  }
+
+  .light-section .glass {
+    @apply bg-white/60 border-slate-200 text-slate-900 shadow-xl backdrop-blur-md;
+  }
+
+  .light-section p, .light-section .text-gray-400 {
+    @apply text-slate-600;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
