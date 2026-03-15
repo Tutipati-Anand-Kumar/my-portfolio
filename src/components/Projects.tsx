@@ -33,7 +33,7 @@ const projects = [
       "Core healthcare workflows: scheduling, prescriptions, billing, and lab management."
     ],
     tech: ["Next.js", "Node.js", "Express", "MongoDB", "Zustand", "Docker", "AWS"],
-    github: "https://github.com/MS-TECH-HIVE/Multitenant_MsCurechain_Frontend",
+    github: "https://github.com/MS-TECH-HIVE/Multitenant_MsCurechain_Frontend.git",
     live: "https://www.mscurechain.com",
     images: ["/assets/mscurechain_1.png", "/assets/mscurechain_2.png", "/assets/mscurechain_3.png"] // Dummies
   },
@@ -46,7 +46,7 @@ const projects = [
       "Track history and multiple currency pairings simultaneously."
     ],
     tech: ["React", "JavaScript", "Tailwind CSS", "REST API", "Vercel"],
-    github: "https://github.com/Tutipati-Anand-Kumar",
+    github: "https://github.com/Tutipati-Anand-Kumar/currency-converter.git",
     live: "https://currency-converter-one-khaki.vercel.app/",
     images: ["/assets/currency.png"] // Dummies
   },
@@ -59,7 +59,7 @@ const projects = [
       "Mobile-first responsive design for kitchen-ready use."
     ],
     tech: ["Next.js", "TypeScript", "Tailwind CMS", "Edamam API"],
-    github: "https://github.com/Tutipati-Anand-Kumar",
+    github: "https://github.com/Tutipati-Anand-Kumar/recipe-frontend.git",
     live: "https://recipe-frontend-ebon-phi.vercel.app/",
     images: ["/assets/recipe_1.png", "/assets/recipe_2.png", "/assets/recipe_3.png"] // Dummies
   },
@@ -72,7 +72,7 @@ const projects = [
       "Admin dashboard for product and inventory control."
     ],
     tech: ["React", "Node.js", "Express", "Stripe API", "MongoDB"],
-    github: "https://github.com/Tutipati-Anand-Kumar",
+    github: "https://github.com/Tutipati-Anand-Kumar/ecommerce-frontend.git",
     live: "https://ecommerce-frontend-ipd6w99py-anand-kumars-projects-7801c0b4.vercel.app/",
     images: ["/assets/ecommerce_1.png", "/assets/ecommerce_2.png", "/assets/ecommerce_3.png"] // Dummies
   },
