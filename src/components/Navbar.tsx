@@ -8,7 +8,6 @@ import { Menu, X, Moon, Sun } from "lucide-react";
 const navLinks = [
   { name: "Home", href: "#home" },
   { name: "About", href: "#about" },
-  // { name: "Expertise", href: "#skills" },
   { name: "Projects", href: "#projects" },
   { name: "Education", href: "#education" },
   { name: "Contact", href: "#contact" },
@@ -73,7 +72,7 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="absolute top-20 left-1/2 w-[180px] glass md:hidden rounded-2xl overflow-hidden shadow-2xl z-50 translate-x-[-50%]"
+            className="absolute top-20 left-1/2 w-[180px] glass md:hidden rounded-2xl overflow-hidden shadow-2xl z-50 translate-x-[-50%] pointer-events-auto"
           >
             <div className="flex flex-col p-4 gap-4 text-center">
               {navLinks.map((link) => (
