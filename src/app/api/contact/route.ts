@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function POST(request: Request) {
   try {
-    const { name, email, subject, message } = await request.json();
+    const { name, email, phone, subject, message } = await request.json();
+    const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : 'Not provided';
 
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -15,21 +25,24 @@ export async function POST(request: Request) {
 
     const mailOptions = {
       from: process.env.EMAIL_USER,
-      to: 'anandk85260@gmail.com', // The same email as the user's target
+      to: 'anandk85260@gmail.com',
+      replyTo: typeof email === 'string' ? email : undefined,
       subject: `New Contact Form Submission: ${subject}`,
       text: `
         Name: ${name}
         Email: ${email}
+        Mobile: ${cleanPhone}
         Subject: ${subject}
         Message: ${message}
       `,
       html: `
         <h3>New Contact Form Submission</h3>
-        <p><strong>Name:</strong> ${name}</p>
-        <p><strong>Email:</strong> ${email}</p>
-        <p><strong>Subject:</strong> ${subject}</p>
+        <p><strong>Name:</strong> ${escapeHtml(String(name ?? ''))}</p>
+        <p><strong>Email:</strong> ${escapeHtml(String(email ?? ''))}</p>
+        <p><strong>Mobile:</strong> ${escapeHtml(cleanPhone)}</p>
+        <p><strong>Subject:</strong> ${escapeHtml(String(subject ?? ''))}</p>
         <p><strong>Message:</strong></p>
-        <p>${message}</p>
+        <p>${escapeHtml(String(message ?? '')).replace(/\n/g, '<br />')}</p>
       `,
     };
 

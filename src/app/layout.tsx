@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
-
 import "./globals.css";
 import { Providers } from "./providers";
-import ScrollToTop from "@/components/ScrollToTop";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import Preloader from "@/components/Preloader";
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-poppins",
-});
+import ScrollToTop from "@/components/ScrollToTop";
 
 export const metadata: Metadata = {
-  title: "Tutipati Anand Kumar - Portfolio",
-  description: "Modern Developer Portfolio of Tutipati Anand Kumar",
+  title: "Tutipati Anand Kumar — Full-Stack Developer",
+  description:
+    "Editorial motion portfolio of Tutipati Anand Kumar, Full Stack Developer (MERN Stack & Python) building web, mobile, and desktop applications.",
 };
 
 export default function RootLayout({
@@ -24,10 +19,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${poppins.variable} font-poppins`}>
+      <body className="bg-[#F6F5F0] text-[#0B0D12] font-sans antialiased selection:bg-[#DF1F26]/15 selection:text-[#991B1B]">
         <Providers>
           <Preloader />
-          {children}
+          <Navbar />
+          <div className="relative min-h-screen flex flex-col print:min-h-0 print:block">
+            <div className="flex-1">{children}</div>
+            <Footer />
+          </div>
           <ScrollToTop />
         </Providers>
       </body>

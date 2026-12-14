@@ -1,94 +1,225 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useTheme } from "next-themes";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
 
-const navLinks = [
-  { name: "Home", href: "#home" },
-  { name: "About", href: "#about" },
-  { name: "Projects", href: "#projects" },
-  { name: "Education", href: "#education" },
-  { name: "Contact", href: "#contact" },
+const homeSections = [
+  { name: "About", id: "about", href: "/#about" },
+  { name: "Work", id: "work", href: "/#work" },
+  { name: "Journey", id: "journey", href: "/#journey" },
+  { name: "Toolkit", id: "skills", href: "/#skills" },
+  { name: "Awards", id: "awards", href: "/#awards" },
+  { name: "Contact", id: "contact", href: "/#contact" },
+];
+
+const routeLinks = [
+  { name: "Home", href: "/" },
+  { name: "Work", href: "/work" },
+  { name: "Projects", href: "/projects" },
+  { name: "About & CV", href: "/about" },
+  { name: "Contact", href: "/contact" },
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("hero");
 
   useEffect(() => {
-    setMounted(true);
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      if (!isHome) return;
 
-  if (!mounted) return null;
+      const marker = window.scrollY + window.innerHeight * 0.42;
+      let current = "hero";
+      for (const sec of homeSections) {
+        const el = document.getElementById(sec.id);
+        if (el && el.offsetTop <= marker) {
+          current = sec.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isHome]);
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
+  const items = isHome
+    ? homeSections
+    : routeLinks.map((r) => ({ ...r, id: r.href }));
 
   return (
-    <nav className="fixed w-full z-50 pt-2 md:pt-6 px-1 md:px-6 pointer-events-none">
-      <div className="container mx-auto flex justify-center md:justify-start">
-        <div className={`capsule-nav pointer-events-auto transition-all duration-300 w-fit ${scrolled ? "px-12 py-4 scale-105" : ""}`}>
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="branding-text text-xl md:text-2xl text-white cursor-pointer md:mr-12"
-          >
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 no-print ${
+        scrolled
+          ? "bg-[#F6F5F0]/95 backdrop-blur-md border-b border-black/[0.06] py-3"
+          : "bg-[#F6F5F0]/80 backdrop-blur-sm py-4"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+        {/* Editorial Wordmark ANAND• */}
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DF1F26]/50 rounded-md"
+          aria-label="Tutipati Anand Kumar Home"
+        >
+          <span className="font-poster text-2xl sm:text-[1.7rem] tracking-[0.02em] leading-none text-[#0B0D12] transition-colors">
             ANAND
-          </motion.div>
+            <span className="text-[#DF1F26]">•</span>
+          </span>
+        </Link>
 
-        {/* Desktop Menu */}
-        <div className="hidden md:flex items-center gap-8 border-l border-white/20 pl-8">
-          {navLinks.map((link, idx) => (
-            <div key={link.name} className="flex items-center gap-6">
-              <a
-                href={link.href}
-                className="font-medium hover:text-blue-400 transition-colors text-white text-sm tracking-widest whitespace-nowrap uppercase"
-              >
-                {link.name}
-              </a>
-              {idx < navLinks.length - 1 && <span className="text-white/20 text-xs">|</span>}
-            </div>
-          ))}
-        </div>
+        {/* Desktop Minimal Editorial Navigation matching reference video */}
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden md:flex items-center gap-1.5"
+        >
+          {items.map((item) => {
+            const active = isHome
+              ? activeSection === item.id
+              : pathname === item.href;
 
-        {/* Mobile Toggle */}
-        <div className="md:hidden flex items-center ml-auto">
-          <button onClick={() => setIsOpen(!isOpen)} className="p-2 text-white">
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-        </div>
+            const pillClass = `relative px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DF1F26]/50 ${
+              active
+                ? "text-white"
+                : "text-[#0B0D12]/75 hover:text-[#DF1F26]"
+            }`;
+
+            const pillContent = (
+              <>
+                {active && (
+                  <motion.span
+                    layoutId="editorialActiveNavPill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-full -z-10 shadow-sm bg-[#DF1F26]"
+                  />
+                )}
+                {item.name}
+              </>
+            );
+
+            if (isHome) {
+              return (
+                <a
+                  key={item.name}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById(item.id)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className={pillClass}
+                >
+                  {pillContent}
+                </a>
+              );
+            }
+
+            return (
+              <Link key={item.name} href={item.href} className={pillClass}>
+                {pillContent}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Mobile Menu Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-label="Toggle navigation menu"
+          className="md:hidden p-2.5 rounded-full backdrop-blur-xl border shadow-sm transition-colors bg-white/95 border-black/10 text-[#0B0D12] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DF1F26]/50"
+        >
+          {isOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
       </div>
- 
-      {/* Mobile Menu */}
+
+      {/* Mobile Dropdown Drawer */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -20, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="absolute top-20 left-1/2 w-[180px] glass md:hidden rounded-2xl overflow-hidden shadow-2xl z-50 translate-x-[-50%] pointer-events-auto"
+            initial={{ opacity: 0, y: -10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden mt-3 mx-4 rounded-2xl bg-white border border-black/10 shadow-studio-lg p-3"
           >
-            <div className="flex flex-col p-4 gap-4 text-center">
-              {navLinks.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.href}
+            <div className="flex flex-col gap-1">
+              {items.map((item) => {
+                const active = isHome
+                  ? activeSection === item.id
+                  : pathname === item.href;
+
+                if (isHome) {
+                  return (
+                    <a
+                      key={item.name}
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setIsOpen(false);
+                        document
+                          .getElementById(item.id)
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-between ${
+                        active
+                          ? "bg-[#DF1F26] text-white"
+                          : "text-[#0B0D12]/80 hover:bg-black/5"
+                      }`}
+                    >
+                      <span>{item.name}</span>
+                    </a>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setIsOpen(false)}
+                    className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-between ${
+                      active
+                        ? "bg-[#DF1F26] text-white"
+                        : "text-[#0B0D12]/80 hover:bg-black/5"
+                    }`}
+                  >
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })}
+              <div className="pt-2 mt-1 border-t border-black/10 flex flex-wrap gap-2 px-1">
+                <Link
+                  href="/projects"
                   onClick={() => setIsOpen(false)}
-                  className="text-xs font-bold text-white tracking-widest uppercase hover:text-blue-400"
+                  className="text-xs font-semibold text-[#DF1F26] px-3 py-1.5 rounded-full bg-[#DF1F26]/10"
                 >
-                  {link.name}
-                </a>
-              ))}
+                  Personal Projects
+                </Link>
+                <Link
+                  href="/about#resume"
+                  onClick={() => setIsOpen(false)}
+                  className="text-xs font-semibold text-[#0B0D12] px-3 py-1.5 rounded-full bg-black/5"
+                >
+                  Resume
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </nav>
+    </header>
   );
 }

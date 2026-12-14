@@ -1,59 +1,98 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Github, Linkedin, Twitter, Instagram, ChevronUp } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Github, Instagram, Linkedin, Mail, Phone, Twitter } from "lucide-react";
+import { personalInfo } from "@/data/portfolioData";
+import { WhatsAppIcon } from "@/components/ui/SocialBrandIcons";
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-  
-  const socials = [
-    { icon: <Github size={16} />, href: "https://github.com/Tutipati-Anand-Kumar", label: "GitHub" },
-    { icon: <Linkedin size={16} />, href: "https://www.linkedin.com/in/anand-kumar-tutipati-b16796371/", label: "LinkedIn" },
-    { icon: <Twitter size={16} />, href: "https://x.com/anandk85260", label: "Twitter" },
-    { icon: <Instagram size={16} />, href: "https://www.instagram.com/anand_killar__14386", label: "Instagram" },
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+
+  const year = new Date().getFullYear();
+
+  const socialIcons = [
+    { icon: <Linkedin size={16} />, href: personalInfo.socials[0].href, label: "LinkedIn" },
+    { icon: <Github size={16} />, href: personalInfo.socials[1].href, label: "GitHub" },
+    { icon: <Twitter size={16} />, href: personalInfo.socials[2].href, label: "X (Twitter)" },
+    { icon: <Instagram size={16} />, href: personalInfo.socials[3].href, label: "Instagram" },
+    { icon: <WhatsAppIcon size={16} />, href: personalInfo.socials[4].href, label: "WhatsApp" },
   ];
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const pageLinks = [
+    { label: "Home", href: "/" },
+    { label: "Production Work", href: "/work" },
+    { label: "Projects", href: "/projects" },
+    { label: "About & Resume", href: "/about" },
+    { label: "Contact", href: "/contact" },
+  ];
 
   return (
-    <footer className="relative h-20 bg-[#0a0f1e] overflow-hidden flex items-center">
-      {/* Decorative Top Border */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-      
-      <div className="container mx-auto px-6 relative z-10 flex flex-col md:flex-row items-center justify-center md:justify-between gap-4 h-full">
-        {/* Logo/Name - Compact */}
-        <div className="flex items-center gap-4 order-2 md:order-1">
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 hidden lg:block">
-            ANAND
-          </h2>
-          <p className="text-slate-400 text-[10px] font-medium md:border-l md:border-white/10 md:pl-4 py-1">
-            &copy; {currentYear} <span className="text-white font-bold">Tutipati Anand Kumar</span>
-          </p>
+    <footer className="relative z-10 border-t border-white/10 bg-[#0B0D12] text-white no-print">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2.5">
+              <span className="font-poster text-2xl tracking-wide text-white leading-none">
+                ANAND<span className="text-[#DF1F26]">•</span>
+              </span>
+              <span className="text-xs font-medium text-white/60">
+                {personalInfo.name}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-white/60 max-w-md">
+              Full Stack Developer building reliable, human-centered web, mobile, and desktop software.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-white/70">
+              <a
+                href={personalInfo.emailHref}
+                className="inline-flex items-center gap-1.5 hover:text-[#DF1F26] transition-colors"
+              >
+                <Mail size={13} /> {personalInfo.email}
+              </a>
+              <a
+                href={personalInfo.phoneHref}
+                className="inline-flex items-center gap-1.5 hover:text-[#DF1F26] transition-colors"
+              >
+                <Phone size={13} /> {personalInfo.phone}
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {pageLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-xs font-semibold text-white/70 hover:text-[#DF1F26] transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex flex-nowrap items-center gap-2">
+            {socialIcons.map((social) => (
+              <a
+                key={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.label}
+                className="p-2.5 rounded-full bg-white/10 border border-white/10 text-white/80 hover:bg-[#DF1F26] hover:text-white hover:border-[#DF1F26] hover:-translate-y-0.5 transition-all"
+              >
+                {social.icon}
+              </a>
+            ))}
+          </div>
         </div>
 
-        {/* Social Links - Truly Centered */}
-        <div className="flex gap-3 order-1 md:order-2 md:absolute md:left-1/2 md:-translate-x-1/2">
-          {socials.map((social, idx) => (
-            <a
-              key={idx}
-              href= {social.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-blue-400 hover:bg-white/10 transition-all hover:-translate-y-1"
-              aria-label={social.label}
-            >
-              {social.icon}
-            </a>
-          ))}
+        <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/45">
+          <p>&copy; {year} {personalInfo.name}. All rights reserved.</p>
+          <p className="font-mono text-[11px]">Engineered with Next.js · TypeScript · GSAP</p>
         </div>
-
-        {/* Empty div to balance space on md screens if needed, or just let justice prevail */}
-        <div className="hidden md:block w-32 order-3" />
       </div>
-
-      <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-[400px] h-[100px] bg-blue-600/5 blur-[50px] rounded-full pointer-events-none" />
     </footer>
   );
 }

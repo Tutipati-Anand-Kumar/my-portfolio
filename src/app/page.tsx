@@ -1,23 +1,29 @@
-import Navbar from "@/components/Navbar";
-import DynamicHero from "@/components/DynamicHero";
-import About from "@/components/About";
-import Skills from "@/components/Skills";
-import Projects from "@/components/Projects";
-import Education from "@/components/Education";
-import Contact from "@/components/Contact";
-import Footer from "@/components/Footer";
+import DynamicScrollScene from "@/components/three/DynamicScrollScene";
+import ScrollProgressRail from "@/components/ui/ScrollProgressRail";
+import CarriedSubjectLayer from "@/components/ui/CarriedSubjectLayer";
+import HeroSection from "@/components/sections/HeroSection";
+import AboutSection from "@/components/sections/AboutSection";
+import ProductionWorkSection from "@/components/sections/ProductionWorkSection";
+import JourneySection from "@/components/sections/JourneySection";
+import SkillsSection from "@/components/sections/SkillsSection";
+import AwardsSection from "@/components/sections/AwardsSection";
+import ContactSection from "@/components/sections/ContactSection";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <main className="min-h-screen">
-      <Navbar />
-      <DynamicHero />
-      <About />
-      <Skills />
-      <Projects />
-      <Education />
-      <Contact />
-      <Footer />
-    </main>
+    <>
+      <DynamicScrollScene mode="home" />
+      <ScrollProgressRail />
+      <CarriedSubjectLayer />
+      <main className="relative">
+        <HeroSection />
+        <AboutSection />
+        <ProductionWorkSection />
+        <JourneySection />
+        <SkillsSection />
+        <AwardsSection />
+        <ContactSection />
+      </main>
+    </>
   );
 }

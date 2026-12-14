@@ -1,158 +1,168 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 
-/**
- * Preloader component that displays a premium smoke-effect loading animation.
- * Features a circular revolving smoke cloud around the user's name.
- * Duration: 3 seconds.
- */
+const CRITICAL_PRELOAD_COUNT = 14;
+
 export default function Preloader() {
-  const [loading, setLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  const pathname = usePathname();
+  const [phase, setPhase] = useState<"counting" | "slit" | "done">("counting");
+  const [percent, setPercent] = useState(0);
 
   useEffect(() => {
-    setMounted(true);
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 3000); // 3 seconds as requested
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    return () => clearTimeout(timer);
-  }, []);
+    const alreadySeen =
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("anand_reel_preloaded") === "1";
 
-  if (!mounted) return null;
+    if (reducedMotion || alreadySeen || pathname !== "/") {
+      setPhase("done");
+      return;
+    }
+
+    document.body.style.overflow = "hidden";
+
+    const preloadUrls = [
+      "/assets/keyframes/hero-cutout.webp",
+      "/assets/keyframes/about-cutout.webp",
+      "/assets/keyframes/orbit-cutout.webp",
+      "/assets/keyframes/outro-cutout.webp",
+      ...Array.from({ length: CRITICAL_PRELOAD_COUNT }, (_, i) => {
+        const num = String(i + 1).padStart(4, "0");
+        return `/frames/frame_${num}.webp`;
+      }),
+    ];
+
+    let loaded = 0;
+    const total = preloadUrls.length;
+    preloadUrls.forEach((src) => {
+      const img = new window.Image();
+      img.onload = img.onerror = () => {
+        loaded += 1;
+      };
+      img.src = src;
+    });
+
+    const startTime = performance.now();
+    const minDuration = 1050;
+    const maxDuration = 2000;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const timeRatio = Math.min(1, elapsed / minDuration);
+      const assetRatio = loaded / Math.max(1, total);
+      const blended = Math.min(1, timeRatio * 0.72 + assetRatio * 0.28);
+      const forceComplete = elapsed >= maxDuration;
+      const nextVal = forceComplete ? 100 : Math.min(99, Math.round(blended * 100));
+
+      setPercent((prev) => Math.max(prev, nextVal));
+
+      if ((timeRatio >= 1 && assetRatio >= 0.85) || forceComplete) {
+        setPercent(100);
+        setTimeout(() => {
+          setPhase("slit");
+          sessionStorage.setItem("anand_reel_preloaded", "1");
+        }, 220);
+        setTimeout(() => {
+          setPhase("done");
+          document.body.style.overflow = "";
+          window.dispatchEvent(new CustomEvent("anand-preloader-done"));
+        }, 880);
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.body.style.overflow = "";
+    };
+  }, [pathname]);
+
+  if (phase === "done") return null;
 
   return (
     <AnimatePresence>
-      {loading && (
+      <div
+        className="fixed inset-0 z-[9999] overflow-hidden select-none no-print pointer-events-none"
+        aria-hidden="true"
+      >
+        {/* Top Solid Opaque Crimson Curtain */}
         <motion.div
-          initial={{ opacity: 1 }}
-          exit={{ 
-            opacity: 0,
-            transition: { duration: 1.2, ease: "easeInOut" }
-          }}
-          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#020617] overflow-hidden"
+          initial={{ y: "0%" }}
+          animate={{ y: phase === "slit" ? "-100%" : "0%" }}
+          transition={{ duration: 0.58, delay: 0.08, ease: [0.77, 0, 0.175, 1] }}
+          className="absolute inset-x-0 top-0 h-1/2 bg-[#DF1F26] flex flex-col items-center justify-start pt-10 px-6 text-white"
         >
-          {/* Background Ambient Glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.05),transparent_70%)]" />
-
-          {/* Central Animation Container */}
-          <div className="relative w-[300px] h-[300px] md:w-[450px] md:h-[450px] flex items-center justify-center scale-75 md:scale-100">
-            
-            {/* SVG Filter for Smoke/Gooey Look */}
-            <svg width="0" height="0" className="absolute">
-              <filter id="smoke-filter">
-                <feGaussianBlur in="SourceGraphic" stdDeviation="15" result="blur" />
-                <feColorMatrix 
-                  in="blur" 
-                  mode="matrix" 
-                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 25 -12" 
-                  result="smoke" 
-                />
-                <feComposite in="SourceGraphic" in2="smoke" operator="atop" />
-              </filter>
-            </svg>
-
-            {/* Revolving Smoke Ring */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ filter: 'url(#smoke-filter)' }}>
-              {[...Array(12)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="absolute w-12 h-12 md:w-16 md:h-16 rounded-full bg-white/20"
-                  initial={{ 
-                    x: Math.cos((i * 30) * Math.PI / 180) * 100,
-                    y: Math.sin((i * 30) * Math.PI / 180) * 100 
-                  }}
-                  animate={{
-                    rotate: 360,
-                    scale: [1, 1.4, 0.8, 1.2, 1],
-                    opacity: [0.2, 0.5, 0.3, 0.6, 0.2],
-                  }}
-                  transition={{
-                    rotate: {
-                      duration: 8,
-                      repeat: Infinity,
-                      ease: "linear",
-                    },
-                    scale: {
-                      duration: 4 + (i % 3),
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    },
-                    opacity: {
-                      duration: 3 + (i % 2),
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }
-                  }}
-                  style={{
-                    backgroundColor: i % 2 === 0 ? 'rgba(255, 255, 255, 0.15)' : 'rgba(59, 130, 246, 0.2)',
-                    transformOrigin: '50% 50%',
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Faster Inner Glow Ring */}
-            <motion.div 
-              animate={{ rotate: 360 }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              className="absolute w-[160px] h-[160px] md:w-[220px] md:h-[220px] rounded-full border border-blue-500/10 border-t-blue-400/40"
-            />
-
-            {/* Center Content: Name */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.5, duration: 1 }}
-              className="relative z-10 flex flex-col items-center text-center px-4"
-            >
-              <div className="relative">
-                <motion.h1
-                  animate={{ 
-                    textShadow: [
-                      "0 0 10px rgba(255,255,255,0.2)",
-                      "0 0 30px rgba(59,130,246,0.4)",
-                      "0 0 10px rgba(255,255,255,0.2)"
-                    ]
-                  }}
-                  transition={{ duration: 4, repeat: Infinity }}
-                  className="text-3xl md:text-5xl font-black text-white tracking-[0.3em] uppercase"
-                >
-                  Anand
-                </motion.h1>
-              </div>
-
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: "100px" }}
-                transition={{ delay: 1, duration: 1.5, ease: "circOut" }}
-                className="h-[2px] bg-gradient-to-r from-transparent via-blue-400/50 to-transparent my-4"
-              />
-
-              <motion.h2
-                initial={{ opacity: 0, letterSpacing: "0.2em" }}
-                animate={{ opacity: 1, letterSpacing: "0.5em" }}
-                transition={{ delay: 1.2, duration: 1 }}
-                className="text-sm md:text-lg font-bold text-blue-300/80 uppercase"
-              >
-                Kumar
-              </motion.h2>
-            </motion.div>
-          </div>
-
-          {/* Minimal Progress Line */}
-          <div className="absolute bottom-20 w-40 h-[1px] bg-white/5 overflow-hidden">
-             <motion.div
-               initial={{ x: "-100%" }}
-               animate={{ x: "0%" }}
-               transition={{ duration: 4, ease: "linear" }}
-               className="h-full bg-blue-500/40"
-             />
-          </div>
+          <motion.p
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: phase === "slit" ? 0 : 0.9, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-white/85 whitespace-nowrap"
+          >
+            PORTFOLIO 2026 • ANAND
+          </motion.p>
         </motion.div>
-      )}
+
+        {/* Bottom Solid Opaque Crimson Curtain */}
+        <motion.div
+          initial={{ y: "0%" }}
+          animate={{ y: phase === "slit" ? "100%" : "0%" }}
+          transition={{ duration: 0.58, delay: 0.08, ease: [0.77, 0, 0.175, 1] }}
+          className="absolute inset-x-0 bottom-0 h-1/2 bg-[#DF1F26] flex flex-col items-center justify-end pb-10 px-6 text-white"
+        >
+          <motion.div
+            animate={{ opacity: phase === "slit" ? 0 : 1 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col items-center gap-3 w-64"
+          >
+            <div className="w-full h-[2px] bg-white/25 overflow-hidden rounded-full">
+              <div
+                className="h-full bg-white transition-all duration-100 ease-out"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85 whitespace-nowrap">
+              LOADING FRAMES OF MOTION
+            </p>
+          </motion.div>
+        </motion.div>
+
+        {/* Center Numeric Counter -> Contracts to White Ring Dot matching Video 00:00 */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <motion.div
+            animate={
+              phase === "slit"
+                ? { scale: 0.16, opacity: 0 }
+                : { scale: 1, opacity: 1 }
+            }
+            transition={{ duration: 0.22, ease: [0.76, 0, 0.24, 1] }}
+            className="font-poster text-[6.5rem] sm:text-[9rem] leading-none tracking-tight text-white tabular-nums"
+          >
+            {percent}
+          </motion.div>
+
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={
+              phase === "slit"
+                ? { scale: [0.6, 1.15, 0], opacity: [0, 1, 0] }
+                : { scale: 0, opacity: 0 }
+            }
+            transition={{ duration: 0.34, ease: "easeOut" }}
+            className="absolute h-4 w-4 rounded-full border-2 border-white"
+          />
+        </div>
+      </div>
     </AnimatePresence>
   );
 }
