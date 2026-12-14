@@ -113,37 +113,61 @@ export function ImageCarousel({
               </AnimatePresence>
 
               {/* Top-Left Index Pill (Same as Journey) */}
-              <div className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full bg-white/65 backdrop-blur-md border border-white/80 font-mono text-[9.5px] font-bold text-[#0B0D12] shadow-sm pointer-events-none">
+              <div
+                className={`absolute z-20 rounded-full bg-white/65 backdrop-blur-md border border-white/80 font-mono font-bold text-[#0B0D12] shadow-sm pointer-events-none ${
+                  portrait
+                    ? "top-1.5 left-1.5 px-1.5 py-0.5 text-[8.5px]"
+                    : "top-2 left-2 px-2 py-0.5 text-[9.5px]"
+                }`}
+              >
                 0{idx + 1} / 0{images.length}
               </div>
 
               {/* Top-Right Expand Button (Same as Journey) */}
-              <span className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-white/70 backdrop-blur-md border border-white/80 text-[#0B0D12] group-hover/carousel:bg-[#DF1F26] group-hover/carousel:text-white transition-colors shadow-sm pointer-events-none">
-                <Expand size={11} />
+              <span
+                className={`absolute z-20 rounded-full bg-white/70 backdrop-blur-md border border-white/80 text-[#0B0D12] group-hover/carousel:bg-[#DF1F26] group-hover/carousel:text-white transition-colors shadow-sm pointer-events-none ${
+                  portrait ? "top-1.5 right-1.5 p-1" : "top-2 right-2 p-1.5"
+                }`}
+              >
+                <Expand size={portrait ? 10 : 11} />
               </span>
 
               {images.length > 1 && (
                 <>
-                  <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none opacity-90 sm:opacity-0 sm:group-hover/carousel:opacity-100 transition-opacity z-20">
+                  <div
+                    className={`absolute top-1/2 -translate-y-1/2 flex justify-between pointer-events-none opacity-90 sm:opacity-0 sm:group-hover/carousel:opacity-100 transition-opacity z-20 ${
+                      portrait ? "inset-x-1" : "inset-x-2"
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={prev}
                       aria-label="Previous preview"
-                      className="pointer-events-auto p-1.5 rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors"
+                      className={`pointer-events-auto rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors ${
+                        portrait ? "p-1 sm:p-1.5" : "p-1.5"
+                      }`}
                     >
-                      <ChevronLeft size={13} />
+                      <ChevronLeft size={portrait ? 11 : 13} />
                     </button>
                     <button
                       type="button"
                       onClick={next}
                       aria-label="Next preview"
-                      className="pointer-events-auto p-1.5 rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors"
+                      className={`pointer-events-auto rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors ${
+                        portrait ? "p-1 sm:p-1.5" : "p-1.5"
+                      }`}
                     >
-                      <ChevronRight size={13} />
+                      <ChevronRight size={portrait ? 11 : 13} />
                     </button>
                   </div>
 
-                  <div className="absolute bottom-2 right-2 flex gap-1.5 z-20 px-2 py-1 rounded-full bg-white/60 backdrop-blur-md border border-white/80 shadow-sm">
+                  <div
+                    className={`absolute flex z-20 rounded-full bg-white/60 backdrop-blur-md border border-white/80 shadow-sm ${
+                      portrait
+                        ? "bottom-1.5 left-1/2 -translate-x-1/2 gap-1 px-1.5 py-1"
+                        : "bottom-2 right-2 gap-1.5 px-2 py-1"
+                    }`}
+                  >
                     {images.map((_, i) => (
                       <button
                         key={i}
@@ -154,7 +178,11 @@ export function ImageCarousel({
                         }}
                         aria-label={`View slide ${i + 1}`}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
-                          i === idx ? "w-4 bg-[#DF1F26]" : "w-1.5 bg-[#0B0D12]/30 hover:bg-[#0B0D12]/60"
+                          i === idx
+                            ? portrait
+                              ? "w-2.5 sm:w-3.5 bg-[#DF1F26]"
+                              : "w-4 bg-[#DF1F26]"
+                            : "w-1.5 bg-[#0B0D12]/30 hover:bg-[#0B0D12]/60"
                         }`}
                       />
                     ))}
