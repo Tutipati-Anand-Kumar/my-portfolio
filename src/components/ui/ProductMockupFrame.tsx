@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -11,7 +11,6 @@ import {
   Cpu,
   Expand,
   FileText,
-  Monitor,
   QrCode,
   ShieldAlert,
   Terminal,
@@ -24,14 +23,27 @@ export function ImageCarousel({
   alt,
   aspectClass = "aspect-video",
   variant = "default",
+  containerStyle,
+  naturalSize = false,
+  portrait = false,
 }: {
   images: string[];
   alt: string;
   aspectClass?: string;
   variant?: "default" | "crimson";
+  containerStyle?: React.CSSProperties;
+  naturalSize?: boolean;
+  portrait?: boolean;
 }) {
   const [idx, setIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    images.forEach((src) => {
+      const preload = new window.Image();
+      preload.src = src;
+    });
+  }, [images]);
 
   const prev = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -43,16 +55,143 @@ export function ImageCarousel({
   };
 
   const isCrimson = variant === "crimson";
+  const nextSrc = images[(idx + 1) % images.length];
+
+  if (naturalSize) {
+    return (
+      <>
+        <div
+          style={containerStyle}
+          className="relative w-fit max-w-full mx-auto px-1 py-1.5"
+        >
+          {/* Fanned back card layer matching Journey photo style */}
+          {images.length > 1 && nextSrc && (
+            <motion.div
+              aria-hidden="true"
+              animate={{ rotate: 1.8, x: 7, y: 5 }}
+              transition={{ type: "spring", stiffness: 240, damping: 22 }}
+              className="absolute inset-x-1 inset-y-1.5 rounded-2xl sm:rounded-3xl bg-white/40 backdrop-blur-xl border border-white/75 shadow-sm overflow-hidden pointer-events-none"
+            >
+              <Image
+                src={nextSrc}
+                alt=""
+                fill
+                sizes="(max-width: 768px) 92vw, 600px"
+                className="object-cover opacity-40"
+              />
+            </motion.div>
+          )}
+
+          {/* Active Front Full-Image Frosted Frame (Journey Style) */}
+          <div
+            onClick={() => setLightboxOpen(true)}
+            title="Click to expand preview"
+            className="relative rounded-2xl sm:rounded-3xl bg-white/25 backdrop-blur-xl border border-white/80 shadow-[0_20px_50px_-14px_rgba(11,13,18,0.18)] overflow-hidden group/carousel cursor-zoom-in"
+          >
+            <div className="relative overflow-hidden flex items-center justify-center">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div
+                  key={images[idx]}
+                  initial={{ opacity: 0.25, scale: 1.02 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.24, ease: "easeOut" }}
+                  className="relative flex items-center justify-center transition-transform duration-500 group-hover/carousel:scale-[1.03]"
+                >
+                  <img
+                    src={images[idx]}
+                    alt={`${alt} screenshot ${idx + 1}`}
+                    loading="eager"
+                    decoding="async"
+                    className={`block max-w-full w-auto h-auto ${
+                      portrait
+                        ? "max-h-60 sm:max-h-80 lg:max-h-96"
+                        : "max-h-40 sm:max-h-64 lg:max-h-72"
+                    }`}
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Top-Left Index Pill (Same as Journey) */}
+              <div className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full bg-white/65 backdrop-blur-md border border-white/80 font-mono text-[9.5px] font-bold text-[#0B0D12] shadow-sm pointer-events-none">
+                0{idx + 1} / 0{images.length}
+              </div>
+
+              {/* Top-Right Expand Button (Same as Journey) */}
+              <span className="absolute top-2 right-2 z-20 p-1.5 rounded-full bg-white/70 backdrop-blur-md border border-white/80 text-[#0B0D12] group-hover/carousel:bg-[#DF1F26] group-hover/carousel:text-white transition-colors shadow-sm pointer-events-none">
+                <Expand size={11} />
+              </span>
+
+              {images.length > 1 && (
+                <>
+                  <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none opacity-90 sm:opacity-0 sm:group-hover/carousel:opacity-100 transition-opacity z-20">
+                    <button
+                      type="button"
+                      onClick={prev}
+                      aria-label="Previous preview"
+                      className="pointer-events-auto p-1.5 rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors"
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={next}
+                      aria-label="Next preview"
+                      className="pointer-events-auto p-1.5 rounded-full bg-white/70 hover:bg-[#DF1F26] text-[#0B0D12] hover:text-white backdrop-blur-md border border-white/80 shadow-sm transition-colors"
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+
+                  <div className="absolute bottom-2 right-2 flex gap-1.5 z-20 px-2 py-1 rounded-full bg-white/60 backdrop-blur-md border border-white/80 shadow-sm">
+                    {images.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIdx(i);
+                        }}
+                        aria-label={`View slide ${i + 1}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          i === idx ? "w-4 bg-[#DF1F26]" : "w-1.5 bg-[#0B0D12]/30 hover:bg-[#0B0D12]/60"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <GlassPhotoLightbox
+          open={lightboxOpen}
+          images={images.map((src, i) => ({
+            src,
+            alt: `${alt} preview ${i + 1}`,
+          }))}
+          initialIndex={idx}
+          onClose={() => setLightboxOpen(false)}
+        />
+      </>
+    );
+  }
 
   return (
     <>
       <div
         onClick={() => setLightboxOpen(true)}
         title="Click to expand preview"
-        className={`relative w-full h-[116px] sm:h-auto ${aspectClass} overflow-hidden rounded-xl group/carousel cursor-zoom-in ${
+        style={containerStyle}
+        className={`relative w-full ${
+          aspectClass === "aspect-video"
+            ? "h-[132px] sm:h-auto aspect-video"
+            : aspectClass
+        } overflow-hidden rounded-xl group/carousel cursor-zoom-in ${
           isCrimson
             ? "bg-white ring-1 ring-white/30 shadow-[0_14px_28px_rgba(0,0,0,0.2)]"
-            : "bg-[#F7F7F5] border border-black/10"
+            : "bg-white border border-black/10 shadow-sm"
         }`}
       >
         <AnimatePresence mode="wait">
@@ -69,7 +208,7 @@ export function ImageCarousel({
               alt={`${alt} screenshot ${idx + 1}`}
               fill
               sizes="(max-width: 768px) 100vw, 560px"
-              className={isCrimson ? "object-cover object-top" : "object-contain bg-[#F7F7F5]"}
+              className={isCrimson ? "object-cover object-top" : "object-contain bg-white"}
             />
           </motion.div>
         </AnimatePresence>
@@ -140,35 +279,19 @@ export function ProductionDevicePreview({
   product: ProductionProduct;
 }) {
   if (product.images && product.images.length > 0) {
-    const domainLabel = product.liveUrl
-      ? product.liveUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
-      : product.name;
-
+    const isPortrait = product.mockupType === "patient-app";
     return (
-      <div className="flex flex-col justify-between h-full gap-1.5 sm:gap-2.5 w-full min-w-0">
-        <div className="hidden sm:flex items-center justify-between gap-2 px-0.5 min-w-0">
-          <span className="font-mono text-[10px] font-semibold text-white/90 truncate">
-            {domainLabel}
-          </span>
-          <span className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider text-white bg-white/15 border border-white/25 px-2 py-0.5 rounded-full shrink-0">
-            <Monitor size={10} className="shrink-0" />
-            {product.platforms.length} Platforms
-          </span>
-        </div>
-
-        <div className="my-auto w-full">
-          <ImageCarousel
-            images={product.images}
-            alt={product.name}
-            aspectClass="aspect-[16/10]"
-            variant="crimson"
-          />
-        </div>
-
-        <div className="hidden sm:flex items-center justify-between gap-2 rounded-lg bg-[#161112]/80 px-2.5 py-1.5 font-mono text-[9.5px] text-white/95">
-          <span className="truncate">{product.headline}</span>
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" />
-        </div>
+      <div
+        className={`${
+          isPortrait ? "w-auto" : "w-full"
+        } min-w-0 flex items-center justify-center`}
+      >
+        <ImageCarousel
+          images={product.images}
+          alt={product.name}
+          naturalSize
+          portrait={isPortrait}
+        />
       </div>
     );
   }

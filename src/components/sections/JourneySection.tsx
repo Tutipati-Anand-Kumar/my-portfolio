@@ -57,6 +57,36 @@ const timelineMilestones: TimelineMilestone[] = [
   },
 ];
 
+interface ScrollFrame {
+  milestoneIdx: number;
+  photoIdx: number;
+}
+
+const scrollFrames: ScrollFrame[] = timelineMilestones.flatMap(
+  (m, milestoneIdx) =>
+    m.photos.length > 0
+      ? m.photos.map((_, photoIdx) => ({ milestoneIdx, photoIdx }))
+      : [{ milestoneIdx, photoIdx: 0 }]
+);
+
+const ACTIVE_PHASE_END = 0.76;
+
+function clamp(v: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function ratioToFrameIndex(ratio: number): number {
+  const count = scrollFrames.length;
+  if (count <= 1) return 0;
+  if (ratio >= ACTIVE_PHASE_END) return count - 1;
+  const normalized = clamp(ratio / ACTIVE_PHASE_END, 0, 0.9999);
+  return Math.min(count - 1, Math.floor(normalized * (count - 1)));
+}
+
 function getLatestRegionalYear(): number {
   const utcPlus530Ms = Date.now() + 19800000;
   return Math.max(2025, new Date(utcPlus530Ms).getUTCFullYear());
@@ -68,32 +98,78 @@ export default function JourneySection({
   standalone?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const targetRatioRef = useRef(0);
+  const smoothedRatioRef = useRef(0);
+  const damperRafRef = useRef(0);
   const targetYear = getLatestRegionalYear();
   const total = timelineMilestones.length;
 
+  const [isMobile, setIsMobile] = useState(false);
   const [displayYear, setDisplayYear] = useState(standalone ? targetYear : 2021);
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [scrollState, setScrollState] = useState({ frameIdx: 0, dir: 1 });
+  const [standaloneIdx, setStandaloneIdx] = useState(0);
   const [lightbox, setLightbox] = useState<{
     milestoneIdx: number;
     photoIdx: number;
   } | null>(null);
 
+  const currentFrame = scrollFrames[scrollState.frameIdx] ?? scrollFrames[0];
+  const activeIdx = standalone ? standaloneIdx : currentFrame.milestoneIdx;
+  const activePhotoIdx = standalone ? undefined : currentFrame.photoIdx;
   const activeMilestone = timelineMilestones[activeIdx] ?? timelineMilestones[0];
   const activeLightboxMilestone =
     lightbox !== null ? timelineMilestones[lightbox.milestoneIdx] : undefined;
 
-  // Scroll-scrubbed 2021 -> dynamic year + automatic scroll-driven milestone & photo progression
+  // Preload all journey photos so milestone-to-milestone & slide switches have zero delay
   useEffect(() => {
+    timelineMilestones.forEach((m) => {
+      m.photos.forEach((p) => {
+        const img = new window.Image();
+        img.src = p.src;
+      });
+    });
+  }, []);
+
+  // Scroll-scrubbed 2021 -> dynamic year + damped step-by-step progression across ALL 8 Journey photos
+  useEffect(() => {
+    const syncViewport = () => setIsMobile(window.innerWidth < 1024);
+    syncViewport();
+
     if (standalone) {
       setDisplayYear(targetYear);
-      return;
+      window.addEventListener("resize", syncViewport);
+      return () => window.removeEventListener("resize", syncViewport);
     }
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    let rafId = 0;
+    const runDamper = () => {
+      if (damperRafRef.current) return;
+      const tick = () => {
+        const target = targetRatioRef.current;
+        const next = lerp(smoothedRatioRef.current, target, 0.14);
+        const settled = Math.abs(target - next) < 0.0015;
+        smoothedRatioRef.current = settled ? target : next;
+
+        const nextFrame = ratioToFrameIndex(smoothedRatioRef.current);
+        setScrollState((prev) =>
+          prev.frameIdx !== nextFrame
+            ? { frameIdx: nextFrame, dir: nextFrame >= prev.frameIdx ? 1 : -1 }
+            : prev
+        );
+
+        if (settled) {
+          damperRafRef.current = 0;
+          return;
+        }
+        damperRafRef.current = requestAnimationFrame(tick);
+      };
+      damperRafRef.current = requestAnimationFrame(tick);
+    };
+
+    let scrollRaf = 0;
     const syncScroll = () => {
       const el = sectionRef.current;
       if (!el) return;
@@ -106,46 +182,85 @@ export default function JourneySection({
       } else {
         const start = vh * 0.65;
         const end = vh * 0.02;
-        const yearProgress = Math.max(
-          0,
-          Math.min(1, (start - rect.top) / Math.max(1, start - end))
-        );
+        const yearProgress = clamp((start - rect.top) / Math.max(1, start - end), 0, 1);
         const nextYear = Math.round(2021 + (targetYear - 2021) * yearProgress);
         setDisplayYear((prev) => (prev !== nextYear ? nextYear : prev));
       }
 
       const maxTravel = Math.max(1, el.offsetHeight - vh);
-      const scrollRatio = Math.max(0, Math.min(1, -rect.top / maxTravel));
-      const nextIdx = Math.min(total - 1, Math.floor(scrollRatio * total * 0.999));
-      setActiveIdx((prev) => (prev !== nextIdx ? nextIdx : prev));
+      const rawRatio = clamp(-rect.top / maxTravel, 0, 1);
+      targetRatioRef.current = rawRatio;
+
+      // Instant sync when section is off-screen or reduced motion enabled; smooth sweep through photos while inside
+      if (reducedMotion || rect.top > vh || rect.bottom < 0) {
+        smoothedRatioRef.current = rawRatio;
+        const snapped = ratioToFrameIndex(rawRatio);
+        setScrollState((prev) =>
+          prev.frameIdx !== snapped
+            ? { frameIdx: snapped, dir: snapped >= prev.frameIdx ? 1 : -1 }
+            : prev
+        );
+      } else {
+        runDamper();
+      }
     };
 
     const onScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(syncScroll);
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = requestAnimationFrame(syncScroll);
+    };
+
+    const onResize = () => {
+      syncViewport();
+      syncScroll();
     };
 
     syncScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(scrollRaf);
+      cancelAnimationFrame(damperRafRef.current);
+      damperRafRef.current = 0;
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
-  }, [standalone, targetYear, total]);
+  }, [standalone, targetYear]);
 
-  const jumpToMilestone = (idx: number) => {
-    const clamped = (idx + total) % total;
+  const jumpToFrame = (targetFrameIdx: number) => {
+    const count = scrollFrames.length;
+    const clampedFrame = clamp(targetFrameIdx, 0, count - 1);
     const el = sectionRef.current;
     if (!standalone && el) {
       const top = el.getBoundingClientRect().top + window.scrollY;
       const maxTravel = Math.max(1, el.offsetHeight - window.innerHeight);
-      const targetY = top + ((clamped + 0.32) / total) * maxTravel;
-      window.scrollTo({ top: targetY, behavior: "smooth" });
+      const ratio =
+        clampedFrame >= count - 1
+          ? 0.84
+          : ((clampedFrame + 0.45) / (count - 1)) * ACTIVE_PHASE_END;
+      window.scrollTo({ top: top + ratio * maxTravel, behavior: "smooth" });
       return;
     }
-    setActiveIdx(clamped);
+    setStandaloneIdx(scrollFrames[clampedFrame]?.milestoneIdx ?? 0);
+  };
+
+  const jumpToMilestone = (idx: number) => {
+    const clamped = (idx + total) % total;
+    const firstFrame = scrollFrames.findIndex((f) => f.milestoneIdx === clamped);
+    if (firstFrame !== -1) {
+      jumpToFrame(firstFrame);
+      return;
+    }
+    setStandaloneIdx(clamped);
+  };
+
+  const jumpToPhoto = (milestoneIdx: number, photoIdx: number) => {
+    const matchFrame = scrollFrames.findIndex(
+      (f) => f.milestoneIdx === milestoneIdx && f.photoIdx === photoIdx
+    );
+    if (matchFrame !== -1) {
+      jumpToFrame(matchFrame);
+    }
   };
 
   const timelineProgressPercent = ((activeIdx + 1) / total) * 100;
@@ -154,10 +269,13 @@ export default function JourneySection({
     <section
       ref={sectionRef}
       id="journey"
+      style={
+        !standalone
+          ? { height: isMobile ? "420vh" : "460vh" }
+          : undefined
+      }
       className={`relative bg-[#F6F5F0] overflow-x-clip ${
-        standalone
-          ? "py-16 lg:py-20"
-          : "h-[235vh] lg:h-[265vh]"
+        standalone ? "py-16 lg:py-20" : ""
       }`}
     >
       {!standalone && <DiagonalWipeSlash />}
@@ -256,15 +374,17 @@ export default function JourneySection({
                 </div>
 
                 {/* Animated Active Milestone + Compact Frosted Photo Deck */}
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeMilestone.title}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-2"
-                  >
+                <div className="grid items-start">
+                  <AnimatePresence initial={false}>
+                    <motion.div
+                      key={activeMilestone.title}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8, pointerEvents: "none" }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ gridArea: "1 / 1" }}
+                      className="space-y-2"
+                    >
                     <div className="rounded-2xl bg-white/80 backdrop-blur-md border border-black/[0.08] px-3 py-2 shadow-sm">
                       <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#DF1F26]">
                         {activeMilestone.period}
@@ -284,17 +404,21 @@ export default function JourneySection({
                       period={activeMilestone.period}
                       subtitle={activeMilestone.subtitle}
                       photos={activeMilestone.photos}
+                      controlledIdx={activePhotoIdx}
+                      controlledDir={scrollState.dir}
+                      onIdxChange={(pIdx) => jumpToPhoto(activeIdx, pIdx)}
                       onOpen={(photoIdx) =>
                         setLightbox({ milestoneIdx: activeIdx, photoIdx })
                       }
                     />
                   </motion.div>
                 </AnimatePresence>
+                </div>
               </div>
 
               {/* DESKTOP Split (lg+): Interactive Scroll-Active Timeline + Large Pop-Up Photo Stage */}
-              <div className="hidden lg:grid lg:grid-cols-12 gap-6 items-center">
-                <div className="lg:col-span-6 relative pl-7 space-y-4">
+              <div className="hidden lg:grid lg:grid-cols-12 gap-5 items-center">
+                <div className="lg:col-span-5 relative pl-7 space-y-4">
                   {/* Track & Animated Crimson Progress Line */}
                   <div className="absolute left-[5px] top-2 bottom-2 w-[2px] bg-black/10 rounded-full overflow-hidden">
                     <motion.div
@@ -313,13 +437,16 @@ export default function JourneySection({
                         key={m.title}
                         role="button"
                         tabIndex={0}
-                        onClick={() => {
-                          if (!isCurrent) {
-                            jumpToMilestone(idx);
-                          } else if (hasPhotos) {
-                            setLightbox({ milestoneIdx: idx, photoIdx: 0 });
-                          }
-                        }}
+                          onClick={() => {
+                            if (!isCurrent) {
+                              jumpToMilestone(idx);
+                            } else if (hasPhotos) {
+                              setLightbox({
+                                milestoneIdx: idx,
+                                photoIdx: activePhotoIdx ?? 0,
+                              });
+                            }
+                          }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
@@ -356,9 +483,9 @@ export default function JourneySection({
                 </div>
 
                 {/* Desktop Large Scroll-Triggered Frosted Photo Showcase */}
-                <div className="lg:col-span-6 flex items-center justify-center">
-                  <div className="w-full max-w-[365px]">
-                    <AnimatePresence mode="wait">
+                <div className="lg:col-span-7 flex items-center justify-center">
+                  <div className="w-full max-w-[445px] grid items-center justify-items-center">
+                    <AnimatePresence initial={false}>
                       <JourneyActivePhotoStage
                         key={activeMilestone.title}
                         milestoneKey={activeMilestone.title}
@@ -366,6 +493,9 @@ export default function JourneySection({
                         period={activeMilestone.period}
                         subtitle={activeMilestone.subtitle}
                         photos={activeMilestone.photos}
+                        controlledIdx={activePhotoIdx}
+                        controlledDir={scrollState.dir}
+                        onIdxChange={(pIdx) => jumpToPhoto(activeIdx, pIdx)}
                         onOpen={(photoIdx) =>
                           setLightbox({ milestoneIdx: activeIdx, photoIdx })
                         }

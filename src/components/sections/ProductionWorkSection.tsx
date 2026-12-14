@@ -245,8 +245,9 @@ export default function ProductionWorkSection({
           <div className="grid lg:grid-cols-12 gap-4 lg:gap-6 items-center min-w-0">
             <div className="lg:col-span-7 relative z-[25] w-full min-w-0 pt-3 sm:pt-6">
               <div
-                className="relative w-full max-w-[740px] h-[316px] sm:h-[372px] lg:h-[404px] will-change-transform"
+                className="relative w-full max-w-[770px] will-change-transform"
                 style={{
+                  height: isMobile ? "318px" : "455px",
                   perspective: "1400px",
                   opacity: clamp(enterProgress * 1.9, 0, 1),
                   transform: `translate3d(0, ${(1 - smoothstep(enterProgress)) * (isMobile ? 64 : 110) - Math.sin(enterProgress * Math.PI) * 6}px, 0) scale(${
@@ -324,63 +325,65 @@ export default function ProductionWorkSection({
                           ? "0 24px 58px -16px rgba(11, 13, 18, 0.15)"
                           : "0 10px 26px -14px rgba(11, 13, 18, 0.12)",
                       }}
-                      className="absolute inset-0 rounded-2xl sm:rounded-[28px] backdrop-blur-md border border-black/[0.11] p-3 sm:p-7 lg:p-8 overflow-hidden will-change-transform"
+                      className="absolute inset-0 rounded-2xl sm:rounded-[28px] backdrop-blur-md border border-black/[0.11] p-3 sm:p-5 lg:p-6 overflow-hidden will-change-transform"
                     >
-                      <div
-                        style={{ opacity: contentOpacity }}
-                        className="grid md:grid-cols-12 gap-2.5 sm:gap-6 items-stretch h-full min-w-0"
-                      >
-                        {/* Left Editorial Copy */}
-                        <div className="md:col-span-6 flex flex-col justify-between min-w-0">
-                          <div className="flex items-center justify-between gap-2 min-w-0">
-                            <span className="font-mono text-[10px] sm:text-[11px] font-bold text-[#DF1F26]/80 shrink-0">
-                              {product.number}
-                            </span>
-                            <span className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B0D12]/38 truncate">
-                              {product.category}
-                            </span>
-                          </div>
+                      {product.mockupType === "patient-app" ? (
+                        <div
+                          style={{ opacity: contentOpacity }}
+                          className="flex items-center justify-between gap-3 sm:gap-6 h-full min-w-0"
+                        >
+                          {/* Left Editorial Copy + Key Highlights for Tall Portrait App */}
+                          <div className="flex-1 flex flex-col justify-between h-full min-w-0 py-0.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono text-[10px] sm:text-[11px] font-bold text-[#DF1F26]/85 shrink-0">
+                                {product.number}
+                              </span>
+                              <span className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B0D12]/40 truncate">
+                                {product.category}
+                              </span>
+                              <div className="hidden sm:flex items-center gap-1 ml-1">
+                                {product.platforms.map((platform) => (
+                                  <span
+                                    key={platform}
+                                    className="px-2 py-0.5 rounded bg-black/[0.045] text-[9.5px] font-medium text-[#0B0D12]/60"
+                                  >
+                                    {platform}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
 
-                          <div className="my-auto space-y-1.5 sm:space-y-3 py-1 sm:py-1.5 min-w-0">
-                            <h2 className="font-poster text-xl sm:text-3xl lg:text-[2.45rem] uppercase tracking-tight text-[#0B0D12] leading-[0.94] break-words">
-                              {product.name}
-                            </h2>
+                            <div className="my-auto space-y-2 sm:space-y-3 py-1 min-w-0">
+                              <h2 className="font-poster text-xl sm:text-3xl lg:text-[2.35rem] uppercase tracking-tight text-[#0B0D12] leading-[0.94]">
+                                {product.name}
+                              </h2>
 
-                            <p className="text-[10.5px] sm:text-[13px] text-[#0B0D12]/66 leading-[1.32] sm:leading-relaxed">
-                              {summaryText}
-                            </p>
+                              <p className="text-[10.5px] sm:text-[13px] text-[#0B0D12]/68 leading-[1.35] sm:leading-relaxed max-w-[420px]">
+                                {summaryText}
+                              </p>
 
-                            <div className="hidden sm:flex flex-wrap gap-1.5 pt-0.5">
-                              {product.platforms.map((platform) => (
-                                <span
-                                  key={platform}
-                                  className="px-2.5 py-0.5 rounded bg-black/[0.045] text-[10px] font-medium text-[#0B0D12]/65"
-                                >
-                                  {platform}
-                                </span>
-                              ))}
+                              <ul className="hidden sm:space-y-1.5 sm:block pt-0.5">
+                                {product.userHighlights.map((item) => (
+                                  <li
+                                    key={item}
+                                    className="flex items-start gap-2 text-[11.5px] text-[#0B0D12]/72 leading-snug"
+                                  >
+                                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#DF1F26] shrink-0" />
+                                    <span>{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
 
                             <div className="flex items-center justify-between pt-1">
-                              {product.liveUrl ? (
-                                <a
-                                  href={product.liveUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#DF1F26] hover:underline"
-                                >
-                                  Visit Live <ExternalLink size={12} />
-                                </a>
-                              ) : (
-                                <Link
-                                  href="/work"
-                                  className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#DF1F26] hover:underline"
-                                >
-                                  Case Overview <ArrowUpRight size={12} />
-                                </Link>
-                              )}
+                              <Link
+                                href="/work"
+                                className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-[#DF1F26] hover:underline"
+                              >
+                                Case Overview <ArrowUpRight size={11} />
+                              </Link>
 
-                              <div className="flex items-center gap-1 opacity-55 hover:opacity-100 transition-opacity">
+                              <div className="flex items-center gap-0.5 opacity-60 hover:opacity-100 transition-opacity">
                                 <button
                                   type="button"
                                   onClick={() => jumpToProject(idx - 1)}
@@ -401,16 +404,95 @@ export default function ProductionWorkSection({
                             </div>
                           </div>
 
-                          <div className="hidden md:block h-1" />
-                        </div>
-
-                        {/* Right Clean Real-Photo Showcase */}
-                        <div className="md:col-span-6 flex min-w-0">
-                          <div className="w-full min-w-0 rounded-xl sm:rounded-[20px] bg-gradient-to-br from-[#F1282F] via-[#DF1F26] to-[#C6151C] text-white p-2.5 sm:p-3.5 flex flex-col justify-between overflow-hidden">
+                          {/* Right Full-Height Portrait App Screen (Journey Glass Style) */}
+                          <div className="shrink-0 flex items-center justify-center">
                             <ProductionDevicePreview product={product} />
                           </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div
+                          style={{ opacity: contentOpacity }}
+                          className="flex flex-col justify-between gap-2 sm:gap-3 h-full min-w-0"
+                        >
+                          {/* Compact Top Editorial Header (Eliminates Wasted Space) */}
+                          <div className="space-y-1 sm:space-y-1.5 shrink-0 min-w-0">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono text-[10px] sm:text-[11px] font-bold text-[#DF1F26]/85 shrink-0">
+                                  {product.number}
+                                </span>
+                                <span className="font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B0D12]/40 truncate">
+                                  {product.category}
+                                </span>
+                                <div className="hidden md:flex items-center gap-1 ml-1">
+                                  {product.platforms.map((platform) => (
+                                    <span
+                                      key={platform}
+                                      className="px-2 py-0.5 rounded bg-black/[0.045] text-[9.5px] font-medium text-[#0B0D12]/60"
+                                    >
+                                      {platform}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                                {product.liveUrl ? (
+                                  <a
+                                    href={product.liveUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-[#DF1F26] hover:underline"
+                                  >
+                                    Visit Live <ExternalLink size={11} />
+                                  </a>
+                                ) : (
+                                  <Link
+                                    href="/work"
+                                    className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-[#DF1F26] hover:underline"
+                                  >
+                                    Case Overview <ArrowUpRight size={11} />
+                                  </Link>
+                                )}
+
+                                <div className="flex items-center gap-0.5 opacity-60 hover:opacity-100 transition-opacity">
+                                  <button
+                                    type="button"
+                                    onClick={() => jumpToProject(idx - 1)}
+                                    aria-label="Previous product"
+                                    className="p-1 rounded-full text-[#0B0D12]/70 hover:text-[#DF1F26] transition-colors"
+                                  >
+                                    <ArrowLeft size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => jumpToProject(idx + 1)}
+                                    aria-label="Next product"
+                                    className="p-1 rounded-full text-[#0B0D12]/70 hover:text-[#DF1F26] transition-colors"
+                                  >
+                                    <ArrowRight size={13} />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1 sm:gap-4 min-w-0">
+                              <h2 className="font-poster text-xl sm:text-3xl lg:text-[2.15rem] uppercase tracking-tight text-[#0B0D12] leading-[0.94] shrink-0">
+                                {product.name}
+                              </h2>
+
+                              <p className="text-[10.5px] sm:text-[12px] text-[#0B0D12]/66 leading-[1.3] sm:leading-snug line-clamp-2 min-w-0 sm:max-w-[420px] sm:text-right">
+                                {summaryText}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Large Full-Width Journey-Style Fanned Photo Showcase */}
+                          <div className="flex-1 min-h-0 flex items-center justify-center w-full min-w-0 pb-1">
+                            <ProductionDevicePreview product={product} />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -159,6 +159,7 @@ export const productionProducts: ProductionProduct[] = [
       "Smart medicine reminders and quick emergency assistance access",
     ],
     accentColor: "teal",
+    images: ["/assets/mscurechain_patient1.png"],
     mockupType: "patient-app",
   },
   {
